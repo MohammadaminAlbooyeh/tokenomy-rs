@@ -1,0 +1,6 @@
+/target
+**/*.rs.bk
+*.db
+*.sqlite
+.env
+.DS_Store
