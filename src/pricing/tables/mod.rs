@@ -25,10 +25,12 @@ fn d(v: i64) -> Decimal {
 /// Find a row by exact name, else by longest matching prefix
 /// (so `gpt-4o-2024-08-06` resolves to `gpt-4o`, and `gpt-4o-mini-x` to `gpt-4o-mini`).
 pub(crate) fn lookup_in(table: &[Row], model: &str) -> Option<ModelPricing> {
-    let row = table
-        .iter()
-        .find(|r| r.0 == model)
-        .or_else(|| table.iter().filter(|r| model.starts_with(r.0)).max_by_key(|r| r.0.len()))?;
+    let row = table.iter().find(|r| r.0 == model).or_else(|| {
+        table
+            .iter()
+            .filter(|r| model.starts_with(r.0))
+            .max_by_key(|r| r.0.len())
+    })?;
     Some(ModelPricing::new(d(row.1), d(row.3)).with_cached(d(row.2)))
 }
 

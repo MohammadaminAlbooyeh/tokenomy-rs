@@ -40,7 +40,11 @@ pub struct RollingWindow {
 
 impl RollingWindow {
     pub fn new(limit: BudgetLimit) -> Self {
-        Self { limit, entries: VecDeque::new(), total: Decimal::ZERO }
+        Self {
+            limit,
+            entries: VecDeque::new(),
+            total: Decimal::ZERO,
+        }
     }
 
     pub fn limit(&self) -> BudgetLimit {

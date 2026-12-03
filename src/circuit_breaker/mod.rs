@@ -55,7 +55,8 @@ impl CircuitBreaker {
 
     fn refresh(&self, g: &mut Inner) {
         if g.state == CircuitState::Open
-            && g.opened_at.is_some_and(|t| t.elapsed() >= self.config.open_duration)
+            && g.opened_at
+                .is_some_and(|t| t.elapsed() >= self.config.open_duration)
         {
             g.state = CircuitState::HalfOpen;
             g.half_open_successes = 0;

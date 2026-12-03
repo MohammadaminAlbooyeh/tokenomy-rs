@@ -4,7 +4,12 @@
 use super::Row;
 
 pub(crate) const TABLE: &[Row] = &[
-    ("anthropic.claude-3-5-sonnet", 3_000_000, 300_000, 15_000_000),
+    (
+        "anthropic.claude-3-5-sonnet",
+        3_000_000,
+        300_000,
+        15_000_000,
+    ),
     ("anthropic.claude-3-5-haiku", 800_000, 80_000, 4_000_000),
     ("anthropic.claude-3-haiku", 250_000, 250_000, 1_250_000),
     ("meta.llama3-70b-instruct", 2_650_000, 2_650_000, 3_500_000),

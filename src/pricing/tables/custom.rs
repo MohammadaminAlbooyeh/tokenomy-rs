@@ -38,9 +38,15 @@ fn global() -> &'static RwLock<PricingRegistry> {
 
 /// Register pricing in the process-wide registry used by [`crate::compute_cost`].
 pub fn register_custom_pricing(model: ModelId, pricing: ModelPricing) {
-    global().write().unwrap_or_else(|e| e.into_inner()).register(model, pricing);
+    global()
+        .write()
+        .unwrap_or_else(|e| e.into_inner())
+        .register(model, pricing);
 }
 
 pub(crate) fn global_lookup(model: &ModelId) -> Option<ModelPricing> {
-    global().read().unwrap_or_else(|e| e.into_inner()).get(model)
+    global()
+        .read()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(model)
 }

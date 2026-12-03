@@ -41,7 +41,11 @@ pub enum RetryError<E> {
     #[error("operation failed after {attempts} attempt(s): {last}")]
     Exhausted { attempts: u32, last: E },
     #[error("stopped retrying: remaining budget {remaining} < estimated cost {estimated} (last error: {last})")]
-    BudgetExhausted { remaining: Decimal, estimated: Decimal, last: E },
+    BudgetExhausted {
+        remaining: Decimal,
+        estimated: Decimal,
+        last: E,
+    },
 }
 
 /// Budget context for a cost-aware retry.
@@ -71,12 +75,19 @@ where
             Err(e) => e,
         };
         if attempt >= policy.max_attempts.max(1) {
-            return Err(RetryError::Exhausted { attempts: attempt, last: err });
+            return Err(RetryError::Exhausted {
+                attempts: attempt,
+                last: err,
+            });
         }
         if let Some(b) = &budget {
             if let Some(remaining) = b.enforcer.remaining(b.scope) {
                 if remaining < b.estimated_cost {
-                    return Err(RetryError::BudgetExhausted { remaining, estimated: b.estimated_cost, last: err });
+                    return Err(RetryError::BudgetExhausted {
+                        remaining,
+                        estimated: b.estimated_cost,
+                        last: err,
+                    });
                 }
             }
         }

@@ -28,10 +28,16 @@ pub struct BudgetPolicy {
 
 impl BudgetPolicy {
     pub fn soft() -> Self {
-        Self { mode: EnforcementMode::Soft, limits: Vec::new() }
+        Self {
+            mode: EnforcementMode::Soft,
+            limits: Vec::new(),
+        }
     }
     pub fn hard() -> Self {
-        Self { mode: EnforcementMode::Hard, limits: Vec::new() }
+        Self {
+            mode: EnforcementMode::Hard,
+            limits: Vec::new(),
+        }
     }
     pub fn limit(mut self, l: BudgetLimit) -> Self {
         self.limits.push(l);
@@ -44,7 +50,9 @@ impl BudgetPolicy {
 pub enum BudgetDecision {
     Allowed,
     /// Over budget, but Soft mode let it through.
-    Warned { reason: String },
+    Warned {
+        reason: String,
+    },
 }
 
 #[derive(Debug, Default)]
@@ -55,7 +63,10 @@ pub struct BudgetEnforcer {
 
 impl BudgetEnforcer {
     pub fn new(policy: BudgetPolicy) -> Self {
-        Self { policy, scopes: Mutex::new(HashMap::new()) }
+        Self {
+            policy,
+            scopes: Mutex::new(HashMap::new()),
+        }
     }
 
     pub fn policy(&self) -> &BudgetPolicy {
@@ -64,9 +75,14 @@ impl BudgetEnforcer {
 
     fn with_windows<R>(&self, scope: &str, f: impl FnOnce(&mut Vec<RollingWindow>) -> R) -> R {
         let mut scopes = self.scopes.lock().unwrap_or_else(|e| e.into_inner());
-        let windows = scopes
-            .entry(scope.to_string())
-            .or_insert_with(|| self.policy.limits.iter().copied().map(RollingWindow::new).collect());
+        let windows = scopes.entry(scope.to_string()).or_insert_with(|| {
+            self.policy
+                .limits
+                .iter()
+                .copied()
+                .map(RollingWindow::new)
+                .collect()
+        });
         f(windows)
     }
 
@@ -75,15 +91,17 @@ impl BudgetEnforcer {
     pub fn check(&self, scope: &str, estimated: Decimal) -> Result<BudgetDecision> {
         let now = Instant::now();
         let violation = self.with_windows(scope, |ws| {
-            ws.iter_mut().find(|w| w.would_exceed_at(now, estimated)).map(|w| {
-                let l = w.limit();
-                format!(
-                    "scope `{scope}`: {} spent + {} estimated > {} per {:?}",
-                    w.spent_at(now).normalize(),
-                    estimated.normalize(),
-                    l.max.normalize(),
-                    l.window
-                )
+            ws.iter_mut().find_map(|w| {
+                w.would_exceed_at(now, estimated).then(|| {
+                    let l = w.limit();
+                    format!(
+                        "scope `{scope}`: {} spent + {} estimated > {} per {:?}",
+                        w.spent_at(now).normalize(),
+                        estimated.normalize(),
+                        l.max.normalize(),
+                        l.window
+                    )
+                })
             })
         });
         match (violation, self.policy.mode) {
@@ -99,7 +117,9 @@ impl BudgetEnforcer {
     /// Record actual spend after a call completes.
     pub fn record(&self, scope: &str, amount: Decimal) {
         let now = Instant::now();
-        self.with_windows(scope, |ws| ws.iter_mut().for_each(|w| w.add_at(now, amount)));
+        self.with_windows(scope, |ws| {
+            ws.iter_mut().for_each(|w| w.add_at(now, amount))
+        });
     }
 
     /// Smallest remaining amount across all windows; `None` if no limits.

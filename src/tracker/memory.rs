@@ -20,7 +20,10 @@ impl InMemoryStore {
 
     /// Bound memory use for long-running processes.
     pub fn with_capacity_limit(capacity: usize) -> Self {
-        Self { records: RwLock::new(Vec::new()), capacity: Some(capacity) }
+        Self {
+            records: RwLock::new(Vec::new()),
+            capacity: Some(capacity),
+        }
     }
 
     pub async fn len(&self) -> usize {
@@ -51,6 +54,13 @@ impl UsageStore for InMemoryStore {
     }
 
     async fn query(&self, filter: &UsageFilter) -> Result<Vec<UsageRecord>> {
-        Ok(self.records.read().await.iter().filter(|r| filter.matches(r)).cloned().collect())
+        Ok(self
+            .records
+            .read()
+            .await
+            .iter()
+            .filter(|r| filter.matches(r))
+            .cloned()
+            .collect())
     }
 }

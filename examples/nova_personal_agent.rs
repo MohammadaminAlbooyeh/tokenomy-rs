@@ -5,8 +5,8 @@
 use std::sync::Arc;
 
 use tokenomy::{
-    preflight, BudgetEnforcer, BudgetLimit, BudgetPolicy, CostGuard, Decimal, ModelId, Provider, Tags, Tracker,
-    Usage, UsageFilter,
+    preflight, BudgetEnforcer, BudgetLimit, BudgetPolicy, CostGuard, Decimal, ModelId, Provider,
+    Tags, Tracker, Usage, UsageFilter,
 };
 
 /// Stand-in for a real LLM client call.
@@ -26,12 +26,19 @@ async fn main() -> tokenomy::Result<()> {
     for prompt in ["What's on my calendar?", "Summarize my unread email."] {
         let est = preflight::estimate(&model, prompt, 256)?;
         let (reply, rec) = guard
-            .call(model.clone(), "nova", Tags::new(), est.cost.amount, || fake_llm(prompt))
+            .call(model.clone(), "nova", Tags::new(), est.cost.amount, || {
+                fake_llm(prompt)
+            })
             .await?;
         println!("{reply}  (estimated {} / actual {})", est.cost, rec.cost);
     }
 
     let total = guard.tracker.total(&UsageFilter::new()).await?;
-    println!("calls: {}, spent: {}, left today: {:?}", total.calls, total.cost, budget.remaining("nova"));
+    println!(
+        "calls: {}, spent: {}, left today: {:?}",
+        total.calls,
+        total.cost,
+        budget.remaining("nova")
+    );
     Ok(())
 }

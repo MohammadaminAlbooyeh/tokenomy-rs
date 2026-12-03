@@ -22,15 +22,24 @@ async fn record_query_aggregate() {
     tags.insert("tenant_id".into(), tenant.clone());
 
     let model = ModelId::new(Provider::OpenAI, "gpt-4o-mini");
-    tracker.record(model.clone(), Usage::new(10_000, 2_000), tags.clone()).await.unwrap();
-    tracker.record(model, Usage::new(10_000, 2_000), tags).await.unwrap();
+    tracker
+        .record(model.clone(), Usage::new(10_000, 2_000), tags.clone())
+        .await
+        .unwrap();
+    tracker
+        .record(model, Usage::new(10_000, 2_000), tags)
+        .await
+        .unwrap();
 
     let f = UsageFilter::new().tag("tenant_id", tenant.clone());
     let recs = tracker.query(&f).await.unwrap();
     assert_eq!(recs.len(), 2);
     assert_eq!(recs[0].cost.amount, "0.0027".parse().unwrap());
 
-    let agg = tracker.aggregate_by(&f, &GroupBy::Tag("tenant_id".into())).await.unwrap();
+    let agg = tracker
+        .aggregate_by(&f, &GroupBy::Tag("tenant_id".into()))
+        .await
+        .unwrap();
     assert_eq!(agg[&tenant].calls, 2);
     assert_eq!(agg[&tenant].cost.amount, "0.0054".parse().unwrap());
 }

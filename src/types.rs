@@ -57,7 +57,10 @@ pub struct ModelId {
 
 impl ModelId {
     pub fn new(provider: Provider, name: impl Into<String>) -> Self {
-        Self { provider, name: name.into() }
+        Self {
+            provider,
+            name: name.into(),
+        }
     }
 }
 
@@ -85,7 +88,11 @@ pub struct Usage {
 
 impl Usage {
     pub fn new(input_tokens: u64, output_tokens: u64) -> Self {
-        Self { input_tokens, output_tokens, ..Default::default() }
+        Self {
+            input_tokens,
+            output_tokens,
+            ..Default::default()
+        }
     }
 
     pub fn total_tokens(&self) -> u64 {
@@ -111,7 +118,9 @@ impl std::ops::AddAssign for Usage {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
+)]
 pub enum Currency {
     #[default]
     Usd,
@@ -134,7 +143,10 @@ pub struct Cost {
 
 impl Cost {
     pub fn usd(amount: Decimal) -> Self {
-        Self { amount, currency: Currency::Usd }
+        Self {
+            amount,
+            currency: Currency::Usd,
+        }
     }
 
     pub fn zero() -> Self {
@@ -145,7 +157,10 @@ impl Cost {
 impl std::ops::Add for Cost {
     type Output = Cost;
     fn add(self, o: Cost) -> Cost {
-        Cost { amount: self.amount + o.amount, currency: self.currency }
+        Cost {
+            amount: self.amount + o.amount,
+            currency: self.currency,
+        }
     }
 }
 
@@ -176,7 +191,13 @@ pub struct UsageRecord {
 
 impl UsageRecord {
     pub fn new(model: ModelId, usage: Usage, cost: Cost) -> Self {
-        Self { model, usage, cost, tags: Tags::new(), timestamp: Utc::now() }
+        Self {
+            model,
+            usage,
+            cost,
+            tags: Tags::new(),
+            timestamp: Utc::now(),
+        }
     }
 
     pub fn with_tag(mut self, key: impl Into<String>, value: impl Into<String>) -> Self {

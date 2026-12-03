@@ -14,8 +14,9 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use tokenomy::otel::Metrics;
 use tokenomy::{
-    preflight, BudgetEnforcer, BudgetLimit, BudgetPolicy, CircuitBreaker, CircuitBreakerConfig, CostGuard, Decimal,
-    GroupBy, ModelId, PostgresStore, Provider, Tags, TokenomyError, Tracker, Usage, UsageFilter,
+    preflight, BudgetEnforcer, BudgetLimit, BudgetPolicy, CircuitBreaker, CircuitBreakerConfig,
+    CostGuard, Decimal, GroupBy, ModelId, PostgresStore, Provider, Tags, TokenomyError, Tracker,
+    Usage, UsageFilter,
 };
 
 #[derive(Clone)]
@@ -26,10 +27,17 @@ struct AppState {
 
 /// Stand-in for a real provider client.
 async fn call_provider(prompt: String) -> Result<(String, Usage), String> {
-    Ok((format!("reply to: {prompt}"), Usage::new(preflight::estimate_tokens(&prompt), 128)))
+    Ok((
+        format!("reply to: {prompt}"),
+        Usage::new(preflight::estimate_tokens(&prompt), 128),
+    ))
 }
 
-async fn chat(State(st): State<AppState>, headers: HeaderMap, body: String) -> Result<String, (StatusCode, String)> {
+async fn chat(
+    State(st): State<AppState>,
+    headers: HeaderMap,
+    body: String,
+) -> Result<String, (StatusCode, String)> {
     let tenant = headers
         .get("x-tenant-id")
         .and_then(|v| v.to_str().ok())
@@ -41,7 +49,9 @@ async fn chat(State(st): State<AppState>, headers: HeaderMap, body: String) -> R
 
     let (reply, _rec) = st
         .guard
-        .call(st.model.clone(), &tenant, tags, est.cost.amount, || call_provider(body))
+        .call(st.model.clone(), &tenant, tags, est.cost.amount, || {
+            call_provider(body)
+        })
         .await
         .map_err(|e| match e {
             TokenomyError::BudgetExceeded(m) => (StatusCode::PAYMENT_REQUIRED, m),
@@ -51,7 +61,9 @@ async fn chat(State(st): State<AppState>, headers: HeaderMap, body: String) -> R
     Ok(reply)
 }
 
-async fn usage_report(State(st): State<AppState>) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
+async fn usage_report(
+    State(st): State<AppState>,
+) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
     let by_tenant = st
         .guard
         .tracker
@@ -89,7 +101,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .with_breaker(Arc::new(breaker))
         .with_metrics(Arc::new(Metrics::global()));
 
-    let state = AppState { guard, model: ModelId::new(Provider::OpenAI, "gpt-4o-mini") };
+    let state = AppState {
+        guard,
+        model: ModelId::new(Provider::OpenAI, "gpt-4o-mini"),
+    };
     let app = Router::new()
         .route("/chat", post(chat))
         .route("/usage", get(usage_report))

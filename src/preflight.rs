@@ -29,9 +29,16 @@ pub struct PreflightEstimate {
 }
 
 /// Estimate cost for a prompt and an output cap.
-pub fn estimate(model: &ModelId, prompt: &str, max_output_tokens: u64) -> Result<PreflightEstimate> {
+pub fn estimate(
+    model: &ModelId,
+    prompt: &str,
+    max_output_tokens: u64,
+) -> Result<PreflightEstimate> {
     let usage = Usage::new(estimate_tokens(prompt), max_output_tokens);
-    Ok(PreflightEstimate { usage, cost: compute_cost(&usage, model)? })
+    Ok(PreflightEstimate {
+        usage,
+        cost: compute_cost(&usage, model)?,
+    })
 }
 
 /// Estimate and check the worst-case cost against a budget.

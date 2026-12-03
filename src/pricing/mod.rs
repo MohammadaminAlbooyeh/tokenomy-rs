@@ -22,7 +22,12 @@ pub struct ModelPricing {
 
 impl ModelPricing {
     pub fn new(input_per_mtok: Decimal, output_per_mtok: Decimal) -> Self {
-        Self { input_per_mtok, output_per_mtok, cached_input_per_mtok: None, reasoning_per_mtok: None }
+        Self {
+            input_per_mtok,
+            output_per_mtok,
+            cached_input_per_mtok: None,
+            reasoning_per_mtok: None,
+        }
     }
 
     pub fn with_cached(mut self, rate: Decimal) -> Self {

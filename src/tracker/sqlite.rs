@@ -45,14 +45,19 @@ fn row_to_record(row: &SqliteRow) -> Result<UsageRecord> {
     let tags: String = row.try_get("tags")?;
     let ts: DateTime<Utc> = row.try_get("created_at")?;
     Ok(UsageRecord {
-        model: ModelId::new(Provider::from_str(&provider)?, row.try_get::<String, _>("model")?),
+        model: ModelId::new(
+            Provider::from_str(&provider)?,
+            row.try_get::<String, _>("model")?,
+        ),
         usage: Usage {
             input_tokens: row.try_get::<i64, _>("input_tokens")? as u64,
             output_tokens: row.try_get::<i64, _>("output_tokens")? as u64,
             cached_tokens: row.try_get::<i64, _>("cached_tokens")? as u64,
             reasoning_tokens: row.try_get::<i64, _>("reasoning_tokens")? as u64,
         },
-        cost: Cost::usd(Decimal::from_str(&cost).map_err(|e| TokenomyError::Storage(e.to_string()))?),
+        cost: Cost::usd(
+            Decimal::from_str(&cost).map_err(|e| TokenomyError::Storage(e.to_string()))?,
+        ),
         tags: serde_json::from_str(&tags)?,
         timestamp: ts,
     })
@@ -81,7 +86,8 @@ impl UsageStore for SqliteStore {
     }
 
     async fn query(&self, f: &UsageFilter) -> Result<Vec<UsageRecord>> {
-        let mut qb: QueryBuilder<Sqlite> = QueryBuilder::new("SELECT * FROM usage_records WHERE 1=1");
+        let mut qb: QueryBuilder<Sqlite> =
+            QueryBuilder::new("SELECT * FROM usage_records WHERE 1=1");
         if let Some(p) = &f.provider {
             qb.push(" AND provider = ").push_bind(p.to_string());
         }

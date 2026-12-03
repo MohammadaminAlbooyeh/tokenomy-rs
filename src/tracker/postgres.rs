@@ -23,7 +23,10 @@ pub struct PostgresStore {
 impl PostgresStore {
     /// Connect and run migrations.
     pub async fn connect(url: &str) -> Result<Self> {
-        let pool = PgPoolOptions::new().max_connections(10).connect(url).await?;
+        let pool = PgPoolOptions::new()
+            .max_connections(10)
+            .connect(url)
+            .await?;
         let store = Self { pool };
         store.migrate().await?;
         Ok(store)
@@ -45,14 +48,19 @@ fn row_to_record(row: &PgRow) -> Result<UsageRecord> {
     let tags: serde_json::Value = row.try_get("tags")?;
     let ts: DateTime<Utc> = row.try_get("created_at")?;
     Ok(UsageRecord {
-        model: ModelId::new(Provider::from_str(&provider)?, row.try_get::<String, _>("model")?),
+        model: ModelId::new(
+            Provider::from_str(&provider)?,
+            row.try_get::<String, _>("model")?,
+        ),
         usage: Usage {
             input_tokens: row.try_get::<i64, _>("input_tokens")? as u64,
             output_tokens: row.try_get::<i64, _>("output_tokens")? as u64,
             cached_tokens: row.try_get::<i64, _>("cached_tokens")? as u64,
             reasoning_tokens: row.try_get::<i64, _>("reasoning_tokens")? as u64,
         },
-        cost: Cost::usd(Decimal::from_str(&cost).map_err(|e| TokenomyError::Storage(e.to_string()))?),
+        cost: Cost::usd(
+            Decimal::from_str(&cost).map_err(|e| TokenomyError::Storage(e.to_string()))?,
+        ),
         tags: serde_json::from_value(tags)?,
         timestamp: ts,
     })
@@ -103,7 +111,8 @@ impl UsageStore for PostgresStore {
             qb.push(" AND tenant_id = ").push_bind(tenant.clone());
         }
         if !f.tags.is_empty() {
-            qb.push(" AND tags @> ").push_bind(serde_json::to_value(&f.tags)?);
+            qb.push(" AND tags @> ")
+                .push_bind(serde_json::to_value(&f.tags)?);
         }
         qb.push(" ORDER BY created_at");
         let rows = qb.build().fetch_all(&self.pool).await?;

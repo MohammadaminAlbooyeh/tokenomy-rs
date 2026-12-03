@@ -17,8 +17,14 @@ pub struct Metrics {
 impl Metrics {
     pub fn new(meter: &Meter) -> Self {
         Self {
-            calls: meter.u64_counter("tokenomy.calls").with_description("LLM calls").build(),
-            tokens: meter.u64_counter("tokenomy.tokens").with_description("Tokens used").build(),
+            calls: meter
+                .u64_counter("tokenomy.calls")
+                .with_description("LLM calls")
+                .build(),
+            tokens: meter
+                .u64_counter("tokenomy.tokens")
+                .with_description("Tokens used")
+                .build(),
             cost: meter
                 .f64_counter("tokenomy.cost")
                 .with_description("Spend (export only; exact values live in the store)")

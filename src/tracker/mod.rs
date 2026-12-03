@@ -54,7 +54,9 @@ impl UsageFilter {
     }
 
     pub fn matches(&self, r: &UsageRecord) -> bool {
-        self.provider.as_ref().is_none_or(|p| *p == r.model.provider)
+        self.provider
+            .as_ref()
+            .is_none_or(|p| *p == r.model.provider)
             && self.model.as_ref().is_none_or(|m| *m == r.model.name)
             && self.since.is_none_or(|t| r.timestamp >= t)
             && self.until.is_none_or(|t| r.timestamp < t)
@@ -116,7 +118,11 @@ pub trait UsageStore: Send + Sync {
 
     async fn query(&self, filter: &UsageFilter) -> Result<Vec<UsageRecord>>;
 
-    async fn aggregate_by(&self, filter: &UsageFilter, by: &GroupBy) -> Result<BTreeMap<String, Aggregate>> {
+    async fn aggregate_by(
+        &self,
+        filter: &UsageFilter,
+        by: &GroupBy,
+    ) -> Result<BTreeMap<String, Aggregate>> {
         Ok(aggregate(&self.query(filter).await?, by))
     }
 
@@ -138,11 +144,17 @@ pub struct Tracker {
 
 impl Tracker {
     pub fn new(store: impl UsageStore + 'static) -> Self {
-        Self { store: Arc::new(store), pricing: None }
+        Self {
+            store: Arc::new(store),
+            pricing: None,
+        }
     }
 
     pub fn from_arc(store: Arc<dyn UsageStore>) -> Self {
-        Self { store, pricing: None }
+        Self {
+            store,
+            pricing: None,
+        }
     }
 
     /// Use an explicit pricing registry instead of the global one.
@@ -181,7 +193,11 @@ impl Tracker {
         self.store.query(filter).await
     }
 
-    pub async fn aggregate_by(&self, filter: &UsageFilter, by: &GroupBy) -> Result<BTreeMap<String, Aggregate>> {
+    pub async fn aggregate_by(
+        &self,
+        filter: &UsageFilter,
+        by: &GroupBy,
+    ) -> Result<BTreeMap<String, Aggregate>> {
         self.store.aggregate_by(filter, by).await
     }
 

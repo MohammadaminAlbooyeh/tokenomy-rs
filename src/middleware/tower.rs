@@ -44,7 +44,10 @@ impl TokenomyLayer {
 impl<S> Layer<S> for TokenomyLayer {
     type Service = TokenomyService<S>;
     fn layer(&self, inner: S) -> Self::Service {
-        TokenomyService { inner, guard: self.guard.clone() }
+        TokenomyService {
+            inner,
+            guard: self.guard.clone(),
+        }
     }
 }
 
@@ -76,10 +79,14 @@ where
         let mut inner = std::mem::replace(&mut self.inner, clone);
         let guard = self.guard.clone();
         Box::pin(async move {
-            let (model, scope, est, tags) = (req.model(), req.scope(), req.estimated_cost(), req.tags());
+            let (model, scope, est, tags) =
+                (req.model(), req.scope(), req.estimated_cost(), req.tags());
             let (resp, _record) = guard
                 .call(model, &scope, tags, est, move || async move {
-                    let resp = inner.call(req).await.map_err(|e| Into::<BoxError>::into(e).to_string())?;
+                    let resp = inner
+                        .call(req)
+                        .await
+                        .map_err(|e| Into::<BoxError>::into(e).to_string())?;
                     let usage = resp.usage();
                     Ok::<_, String>((resp, usage))
                 })
