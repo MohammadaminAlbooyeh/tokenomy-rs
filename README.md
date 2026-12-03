@@ -3,6 +3,79 @@
 Unified cost tracking, budgeting, and resilience for LLM API usage
 (OpenAI, Anthropic, Gemini, Bedrock, and custom models).
 
+[![crates.io](https://img.shields.io/crates/v/tokenomy.svg)](https://crates.io/crates/tokenomy)
+[![docs.rs](https://docs.rs/tokenomy/badge.svg)](https://docs.rs/tokenomy)
+[![license](https://img.shields.io/crates/l/tokenomy.svg)](#license)
+
+## Installation
+
+Add it with Cargo:
+
+```sh
+cargo add tokenomy
+```
+
+Or add it to `Cargo.toml` by hand:
+
+```toml
+[dependencies]
+tokenomy = "0.1"
+tokio = { version = "1", features = ["full"] }
+```
+
+To enable optional backends, pass features:
+
+```sh
+cargo add tokenomy --features sqlite
+cargo add tokenomy --features full
+```
+
+## How it works
+
+Each LLM call goes through `CostGuard`, which checks the circuit breaker and the budget before the call and records the usage afterwards:
+
+```mermaid
+flowchart LR
+    App[Your app] --> Pre[preflight::estimate]
+    Pre --> Guard[CostGuard::call]
+    Guard --> CB{Circuit breaker<br/>open?}
+    CB -- yes --> Reject[Error: circuit open]
+    CB -- no --> BG{Budget<br/>allows?}
+    BG -- "no (Hard)" --> Reject2[Error: budget exceeded]
+    BG -- "yes / Soft warn" --> LLM[LLM provider call]
+    LLM -- error --> Fail[breaker.on_failure]
+    LLM -- "ok + Usage" --> Price[pricing::compute_cost]
+    Price --> Store[(UsageStore<br/>memory / SQLite / Postgres)]
+    Store --> Upd[Update budget + breaker]
+    Upd --> Otel[OpenTelemetry metrics]
+    Upd --> Out[Reply + UsageRecord]
+```
+
+Module layout:
+
+```mermaid
+graph TD
+    lib[tokenomy] --> pricing
+    lib --> tracker
+    lib --> budget
+    lib --> circuit_breaker
+    lib --> retry
+    lib --> preflight
+    lib --> middleware
+    lib --> otel
+    pricing --> tables[OpenAI / Anthropic / Gemini / Bedrock / custom]
+    tracker --> mem[InMemoryStore]
+    tracker --> sqlite[SqliteStore]
+    tracker --> pg[PostgresStore]
+    middleware --> guard[CostGuard]
+    middleware --> tower[tower Layer]
+    guard --> tracker
+    guard --> budget
+    guard --> circuit_breaker
+    preflight --> pricing
+    retry --> budget
+```
+
 ## Feature profiles
 
 ```toml
@@ -28,7 +101,8 @@ tokenomy = { version = "0.1", features = ["full"] }
 use std::sync::Arc;
 use tokenomy::*;
 
-async fn run() -> tokenomy::Result<()> {
+#[tokio::main]
+async fn main() -> tokenomy::Result<()> {
 let budget = Arc::new(BudgetEnforcer::new(
     BudgetPolicy::soft().limit(BudgetLimit::per_day(Decimal::new(500, 2))), // $5/day
 ));
